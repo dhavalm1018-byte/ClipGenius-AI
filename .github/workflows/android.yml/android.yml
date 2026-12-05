@@ -1,0 +1,40 @@
+name: Build ClipGenius AI APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android project
+        run: |
+          unzip -q ClipGenius_AI_Android_Source.zip -d extracted
+          test -f extracted/clipgenius_android/android/app/build.gradle.kts
+
+      - name: Build debug APK
+        working-directory: extracted/clipgenius_android/android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipGenius-AI-APK
+          path: extracted/clipgenius_android/android/app/build/outputs/apk/debug/app-debug.apk
+          
