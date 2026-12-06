@@ -29,6 +29,27 @@ jobs:
         run: |
           unzip -q ClipGenius_AI_Android_Source.zip -d extracted
           test -f extracted/clipgenius_android/android/app/build.gradle.kts
+          
+      - name: Align Java and Kotlin JVM targets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("extracted/clipgenius_android/android/app/build.gradle.kts")
+          s = p.read_text()
+          marker = "    buildFeatures { compose = true }"
+          if marker not in s:
+              raise SystemExit("Expected Gradle configuration not found")
+          s = s.replace(marker, """    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures { compose = true }""")
+          p.write_text(s)
+          PY
+          
 
       - name: Build debug APK
         working-directory: extracted/clipgenius_android/android
